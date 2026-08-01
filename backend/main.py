@@ -1,7 +1,7 @@
 import os
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi import FastAPI  # type: ignore[reportMissingImports]
+from fastapi.middleware.cors import CORSMiddleware  # type: ignore[reportMissingImports]
+from fastapi.staticfiles import StaticFiles  # type: ignore[reportMissingImports]
 
 from backend.config import settings
 from backend.database import init_db

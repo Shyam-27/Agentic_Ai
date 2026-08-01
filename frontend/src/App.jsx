@@ -194,7 +194,7 @@ export default function App() {
         buffer = lines.pop() || '';
 
         for (const line of lines) {
-          if (line.startswith('data: ')) {
+          if (line.startsWith('data: ')) {
             const jsonStr = line.slice(6).trim();
             if (!jsonStr) continue;
             try {
