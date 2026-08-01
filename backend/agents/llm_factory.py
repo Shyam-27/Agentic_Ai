@@ -71,8 +71,19 @@ class UnifiedLLMEngine:
                     if response.status_code != 200:
                         yield f"[Ollama Connection Error: HTTP {response.status_code}. Is Ollama running on localhost:11434?]"
                         return
-                    async for line in response.aiter_lines():
-                        if line:
+
+                    buffered_text = ""
+                    async for chunk in response.aiter_text():
+                        if not chunk:
+                            continue
+
+                        buffered_text += chunk
+                        while "\n" in buffered_text:
+                            line, buffered_text = buffered_text.split("\n", 1)
+                            line = line.strip()
+                            if not line:
+                                continue
+
                             try:
                                 data = json.loads(line)
                                 msg = data.get("message", {})
@@ -81,10 +92,21 @@ class UnifiedLLMEngine:
                                     yield content
                             except Exception:
                                 continue
+
+                    trailing = buffered_text.strip()
+                    if trailing:
+                        try:
+                            data = json.loads(trailing)
+                            msg = data.get("message", {})
+                            content = msg.get("content", "")
+                            if content:
+                                yield content
+                        except Exception:
+                            pass
         except httpx.ConnectError:
             yield f"[Ollama Offline: Could not connect to {settings.OLLAMA_BASE_URL}. Please start Ollama (`ollama serve`) or switch to Cloud LLM in settings.]"
         except Exception as e:
-            yield f"[Ollama Stream Error: {str(e)}]"
+            yield f"[Ollama Stream Error: {type(e).__name__}: {str(e)}]"
 
     @staticmethod
     async def _stream_anthropic(messages: List[Dict[str, str]], system_prompt: str, model: str, api_key: str) -> AsyncGenerator[str, None]:
