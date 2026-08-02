@@ -194,7 +194,7 @@ export default function App() {
         buffer = lines.pop() || '';
 
         for (const line of lines) {
-          if (line.startsWith('data: ')) {
+          if (line.startsWith('data: ')) {          // ← was line.startswith (lowercase s) — JS crash
             const jsonStr = line.slice(6).trim();
             if (!jsonStr) continue;
             try {

@@ -1,4 +1,7 @@
+import os
 from fastapi import APIRouter
+from pydantic import BaseModel
+from typing import Optional
 from backend.agents.llm_factory import UnifiedLLMEngine
 from backend.config import settings
 
@@ -32,16 +35,73 @@ async def get_available_models():
                 "has_api_key": bool(settings.OPENAI_API_KEY)
             },
             "groq": {
-                "name": "Groq",
-                "models": ["llama-3.3-70b-versatile", "mixtral-8x7b-32768", "gemma2-9b-it"],
+                "name": "Groq (Free Tier)",
+                "models": ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "mixtral-8x7b-32768", "gemma2-9b-it"],
                 "requires_api_key": True,
                 "has_api_key": bool(settings.GROQ_API_KEY)
             },
             "openrouter": {
                 "name": "OpenRouter",
-                "models": ["anthropic/claude-3.5-sonnet", "meta-llama/llama-3.3-70b-instruct", "google/gemini-2.0-flash-exp:free"],
+                "models": ["meta-llama/llama-3.3-70b-instruct", "anthropic/claude-3.5-sonnet", "google/gemini-2.0-flash-exp:free"],
                 "requires_api_key": True,
                 "has_api_key": bool(settings.OPENROUTER_API_KEY)
             }
         }
     }
+
+class ConfigUpdate(BaseModel):
+    ollama_base_url: Optional[str] = None
+    anthropic_api_key: Optional[str] = None
+    openai_api_key: Optional[str] = None
+    groq_api_key: Optional[str] = None
+    openrouter_api_key: Optional[str] = None
+
+@router.post("/config")
+async def update_config(config: ConfigUpdate):
+    """Writes API keys to the .env file for persistence across restarts."""
+    env_path = os.path.join(os.path.dirname(__file__), "..", "..", ".env")
+    env_path = os.path.abspath(env_path)
+
+    # Read existing .env if it exists
+    existing_lines = []
+    if os.path.exists(env_path):
+        with open(env_path, "r") as f:
+            existing_lines = f.readlines()
+
+    updates = {}
+    if config.anthropic_api_key:
+        updates["ANTHROPIC_API_KEY"] = config.anthropic_api_key
+        settings.ANTHROPIC_API_KEY = config.anthropic_api_key
+    if config.openai_api_key:
+        updates["OPENAI_API_KEY"] = config.openai_api_key
+        settings.OPENAI_API_KEY = config.openai_api_key
+    if config.groq_api_key:
+        updates["GROQ_API_KEY"] = config.groq_api_key
+        settings.GROQ_API_KEY = config.groq_api_key
+    if config.openrouter_api_key:
+        updates["OPENROUTER_API_KEY"] = config.openrouter_api_key
+        settings.OPENROUTER_API_KEY = config.openrouter_api_key
+    if config.ollama_base_url:
+        updates["OLLAMA_BASE_URL"] = config.ollama_base_url
+        settings.OLLAMA_BASE_URL = config.ollama_base_url
+
+    # Merge updates into existing lines
+    new_lines = []
+    updated_keys = set()
+    for line in existing_lines:
+        key = line.split("=")[0].strip() if "=" in line else None
+        if key and key in updates:
+            new_lines.append(f"{key}={updates[key]}\n")
+            updated_keys.add(key)
+        else:
+            new_lines.append(line)
+
+    # Append any new keys not already in the file
+    for key, value in updates.items():
+        if key not in updated_keys:
+            new_lines.append(f"{key}={value}\n")
+
+    with open(env_path, "w") as f:
+        f.writelines(new_lines)
+
+    return {"success": True, "message": f"Updated {len(updates)} setting(s) in .env file."}
