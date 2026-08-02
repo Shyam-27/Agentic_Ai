@@ -47,7 +47,7 @@
       "presentation": { "panel": "dedicated", "reveal": "always", "group": "servers" }
     },
     {
-      "label": "🚀 Start Full App",
+      "label": " Start Full App",
       "dependsOn": ["Start Backend", "Start Frontend"],
       "dependsOrder": "parallel",
       "group": "test",

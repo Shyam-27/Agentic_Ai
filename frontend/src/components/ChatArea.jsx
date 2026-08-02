@@ -1,166 +1,197 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Send, ArrowUp, PenLine, BookOpen, Code2, Zap } from 'lucide-react';
 import MessageItem from './MessageItem';
-import { Send, Sparkles, Layout, PenTool, BookOpen, PanelRight, Zap } from 'lucide-react';
+
+const PROMPTS = [
+  {
+    icon: <PenLine size={15} />,
+    label: 'Ship30 Essay',
+    text: 'Write a 1250-word Ship30for30 essay on Product-Led Growth vs Sales-Led Growth based on Lenny\'s Podcast transcripts.',
+  },
+  {
+    icon: <BookOpen size={15} />,
+    label: 'Podcast Q&A',
+    text: 'What were the key takeaways from Brian Chesky and Shreyas Doshi on founder-led mode and product management?',
+  },
+  {
+    icon: <Code2 size={15} />,
+    label: 'UI Artifact',
+    text: 'Build an interactive HTML/CSS growth funnel analytics dashboard artifact with a clean dark design.',
+  },
+];
 
 export default function ChatArea({
-  messages,
-  onSendMessage,
-  isStreaming,
-  currentSkill,
-  onOpenArtifact,
-  provider,
-  model,
-  onToggleArtifactPane,
-  hasArtifacts
+  messages, onSendMessage, isStreaming,
+  currentSkill, onOpenArtifact, provider, model,
+  onToggleArtifactPane, hasArtifacts
 }) {
   const [input, setInput] = useState('');
-  const messagesEndRef = useRef(null);
+  const endRef    = useRef(null);
+  const inputRef  = useRef(null);
+  const isEmpty   = messages.length === 0;
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isStreaming]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!input.trim() || isStreaming) return;
-    onSendMessage(input);
+  const submit = (text = input) => {
+    const val = (text || '').trim();
+    if (!val || isStreaming) return;
+    onSendMessage(val);
     setInput('');
+    inputRef.current?.focus();
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit(e);
-    }
+  const onKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
   };
-
-  const promptTemplates = [
-    {
-      title: "Write Ship30for30 Essay",
-      desc: "Synthesize Lenny's podcast insights on Product-Led Growth into a 1250-word atomic essay.",
-      prompt: "Write a 1250-word Ship30for30 style essay on Product-Led Growth vs Sales-Led Growth based on Lenny's Podcast transcripts.",
-      icon: <PenTool className="w-4 h-4 text-purple-400" />
-    },
-    {
-      title: "Lenny Podcast Q&A",
-      desc: "What did Brian Chesky and Shreyas Doshi say about founder-led mode and product management?",
-      prompt: "What were the key takeaways from Brian Chesky and Shreyas Doshi on founder-led mode and product management?",
-      icon: <BookOpen className="w-4 h-4 text-blue-400" />
-    },
-    {
-      title: "Generate UI Artifact",
-      desc: "Build an interactive HTML/CSS Product Growth Funnel Dashboard component.",
-      prompt: "Build an interactive HTML/CSS growth funnel analytics dashboard artifact with modern dark styling.",
-      icon: <Layout className="w-4 h-4 text-cyan-400" />
-    }
-  ];
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#09090b] relative overflow-hidden">
-      {/* Top Navigation Bar */}
-      <header className="h-14 border-b border-[#27272a] bg-[#0d0d10]/80 backdrop-blur px-6 flex items-center justify-between z-10">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-white tracking-tight">
-            The Lenny Growth Assistant
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', background:'var(--bg)', overflow:'hidden' }}>
+
+      {/* ── Top bar ─────────────────────────────── */}
+      <header style={{
+        height: 48,
+        borderBottom: '1px solid var(--border)',
+        padding: '0 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexShrink: 0,
+        background: 'var(--surface)',
+      }}>
+        <div style={{ display:'flex', alignItems:'center', gap: 10 }}>
+          <span style={{ fontWeight:600, fontSize:13, color:'#fff', letterSpacing:'-0.01em' }}>
+            Lenny Growth Assistant
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700">
-            {provider === 'ollama' ? `🦙 ${model}` : `☁️ ${model}`}
+          <span style={{
+            fontSize:11, padding:'2px 8px',
+            background:'var(--muted)', color:'var(--text-dim)',
+            borderRadius: 99, border:'1px solid var(--border)',
+          }}>
+            {model}
           </span>
         </div>
 
         {hasArtifacts && (
           <button
             onClick={onToggleArtifactPane}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 border border-blue-500/30 text-xs font-medium transition-all"
+            style={{
+              fontSize:11, padding:'4px 10px', cursor:'pointer',
+              background:'transparent', color:'var(--accent)',
+              border:'1px solid #1e3a5f', borderRadius:6,
+              display:'flex', alignItems:'center', gap:5,
+              transition:'background 0.15s',
+            }}
+            onMouseEnter={e=>e.currentTarget.style.background='#1e3a5f33'}
+            onMouseLeave={e=>e.currentTarget.style.background='transparent'}
           >
-            <PanelRight className="w-4 h-4" />
-            <span>Artifact Viewer</span>
+            <Zap size={12} /> Artifacts
           </button>
         )}
       </header>
 
-      {/* Messages Stream Container */}
-      <div className="flex-1 overflow-y-auto">
-        {messages.length === 0 ? (
-          <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-8">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 mx-auto flex items-center justify-center shadow-xl shadow-blue-500/20">
-              <Sparkles className="w-7 h-7 text-white" />
-            </div>
-
-            <div className="space-y-2">
-              <h2 className="text-xl font-bold text-white tracking-tight">
-                Welcome to Lenny Growth Assistant
+      {/* ── Message list ────────────────────────── */}
+      <div style={{ flex:1, overflowY:'auto' }}>
+        {isEmpty ? (
+          /* Welcome state */
+          <div style={{
+            maxWidth: 600, margin:'0 auto',
+            padding: '80px 24px 24px',
+            display:'flex', flexDirection:'column', gap:32, alignItems:'center',
+          }}>
+            <div style={{ textAlign:'center' }}>
+              <h2 style={{ fontSize:22, fontWeight:600, color:'#fff', letterSpacing:'-0.02em', marginBottom:8 }}>
+                What do you want to learn today?
               </h2>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed">
-                Ingesting insights across ~300 episodes of Lenny's Podcast. Ask complex growth Q&A questions, generate viral Ship30for30 essays, or build live UI artifacts.
+              <p style={{ fontSize:13, color:'var(--text-dim)', lineHeight:1.6, maxWidth:400 }}>
+                Ask questions, generate Ship30 essays, or build UI artifacts — all grounded in Lenny's Podcast transcripts.
               </p>
             </div>
 
-            {/* Quick Prompt Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-              {promptTemplates.map((t, i) => (
-                <div
+            {/* Prompt chips */}
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10, width:'100%' }}>
+              {PROMPTS.map((p, i) => (
+                <button
                   key={i}
-                  onClick={() => onSendMessage(t.prompt)}
-                  className="p-4 bg-[#121215] hover:bg-[#18181b] border border-[#27272a] hover:border-blue-500/50 rounded-xl cursor-pointer transition-all space-y-2 group shadow-sm"
+                  onClick={() => submit(p.text)}
+                  style={{
+                    background:'var(--surface)', border:'1px solid var(--border)',
+                    borderRadius:10, padding:'14px 14px', cursor:'pointer',
+                    textAlign:'left', color:'var(--text)', transition:'all 0.15s',
+                    display:'flex', flexDirection:'column', gap:10,
+                  }}
+                  onMouseEnter={e=>{e.currentTarget.style.borderColor='#3b82f633'; e.currentTarget.style.background='#111113';}}
+                  onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--border)'; e.currentTarget.style.background='var(--surface)';}}
                 >
-                  <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center group-hover:scale-105 transition-transform">
-                    {t.icon}
-                  </div>
-                  <h3 className="text-xs font-semibold text-white group-hover:text-blue-400 transition-colors">
-                    {t.title}
-                  </h3>
-                  <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
-                    {t.desc}
-                  </p>
-                </div>
+                  <span style={{ color:'var(--text-dim)', display:'flex', alignItems:'center', gap:6 }}>
+                    {p.icon} <span style={{ fontSize:11, fontWeight:500 }}>{p.label}</span>
+                  </span>
+                  <span style={{ fontSize:11, color:'var(--text-dim)', lineHeight:1.5 }}>{p.text.slice(0,70)}…</span>
+                </button>
               ))}
             </div>
           </div>
         ) : (
           <div>
-            {messages.map((msg, idx) => (
-              <MessageItem key={msg.message_id || idx} message={msg} onOpenArtifact={onOpenArtifact} />
+            {messages.map((msg, i) => (
+              <MessageItem key={msg.message_id || i} message={msg} onOpenArtifact={onOpenArtifact} />
             ))}
-            {isStreaming && (
-              <div className="py-4 px-8 bg-[#0f0f12] border-b border-[#18181b] flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center">
-                  <Sparkles className="w-3.5 h-3.5 text-white" />
-                </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-400">
-                  <span className="typing-dot" />
-                  <span>Synthesizing answer from Lenny's transcripts...</span>
-                </div>
+            {isStreaming && messages[messages.length-1]?.content === '' && (
+              <div style={{ padding:'16px 24px', display:'flex', alignItems:'center', gap:10, borderBottom:'1px solid var(--border)' }}>
+                <span className="typing-dot" />
+                <span style={{ fontSize:12, color:'var(--text-dim)' }}>Thinking…</span>
               </div>
             )}
-            <div ref={messagesEndRef} />
+            <div ref={endRef} />
           </div>
         )}
       </div>
 
-      {/* Input Prompt Bar */}
-      <div className="p-4 bg-[#09090b] border-t border-[#27272a]">
-        <form onSubmit={handleSubmit} className="max-w-3xl mx-auto relative">
+      {/* ── Input bar ───────────────────────────── */}
+      <div style={{
+        padding:'12px 20px 16px',
+        borderTop:'1px solid var(--border)',
+        background:'var(--bg)',
+        flexShrink: 0,
+      }}>
+        <div style={{ maxWidth:700, margin:'0 auto', position:'relative' }}>
           <textarea
+            ref={inputRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask Lenny Growth Assistant (e.g. Write a Ship30for30 essay, Q&A on pricing, or generate HTML artifact)..."
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={onKey}
             rows={2}
-            className="w-full bg-[#121215] border border-[#27272a] focus:border-blue-500 rounded-xl py-3 pl-4 pr-12 text-xs text-white placeholder-zinc-500 focus:outline-none resize-none shadow-inner"
+            placeholder="Ask anything about Lenny's Podcast…  (Shift+Enter for newline)"
+            style={{
+              width:'100%', resize:'none',
+              background:'var(--surface)',
+              border:'1px solid var(--border)',
+              borderRadius:12, padding:'12px 48px 12px 14px',
+              color:'var(--text)', fontSize:13,
+              outline:'none', fontFamily:'inherit',
+              lineHeight:1.6, transition:'border-color 0.15s',
+            }}
+            onFocus={e=>e.target.style.borderColor='#3b82f655'}
+            onBlur={e=>e.target.style.borderColor='var(--border)'}
           />
           <button
-            type="submit"
+            onClick={() => submit()}
             disabled={!input.trim() || isStreaming}
-            className="absolute right-3 top-3.5 p-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 text-white rounded-lg transition-all shadow-md shadow-blue-600/20 active:scale-95"
+            style={{
+              position:'absolute', right:10, bottom:10,
+              width:32, height:32, borderRadius:8,
+              background: input.trim() && !isStreaming ? 'var(--accent)' : 'var(--muted)',
+              border:'none', cursor: input.trim() && !isStreaming ? 'pointer' : 'default',
+              display:'flex', alignItems:'center', justifyContent:'center',
+              color: input.trim() && !isStreaming ? '#fff' : '#52525b',
+              transition:'all 0.15s',
+            }}
           >
-            <Send className="w-3.5 h-3.5" />
+            <ArrowUp size={15} />
           </button>
-        </form>
+        </div>
+        <p style={{ textAlign:'center', fontSize:10, color:'var(--text-dim)', marginTop:6, opacity:0.6 }}>
+          Grounded in Lenny's Podcast transcripts · {provider} / {model}
+        </p>
       </div>
     </div>
   );

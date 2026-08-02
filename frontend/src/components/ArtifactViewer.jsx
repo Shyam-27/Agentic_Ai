@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { X, Eye, Code, Copy, Check, ExternalLink, Sparkles } from 'lucide-react';
+import { X, Eye, Code, Copy, Check } from 'lucide-react';
 
 export default function ArtifactViewer({ artifact, onClose }) {
-  const [activeTab, setActiveTab] = useState('preview'); // 'preview' | 'code'
+  const [tab, setTab]     = useState('preview');
   const [copied, setCopied] = useState(false);
 
   if (!artifact) return null;
@@ -12,95 +12,103 @@ export default function ArtifactViewer({ artifact, onClose }) {
   const handleCopy = () => {
     navigator.clipboard.writeText(artifact.content);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), 1800);
   };
 
-  const renderPreview = () => {
+  const Preview = () => {
     if (artifact.type === 'html' || artifact.type === 'svg') {
       return (
         <iframe
           title={artifact.title}
           srcDoc={artifact.content}
-          className="w-full h-full border-0 bg-white dark:bg-[#09090b]"
+          className="w-full h-full"
+          style={{ width:'100%', height:'100%', border:'none', background:'#fff' }}
           sandbox="allow-scripts allow-modals allow-forms"
         />
       );
     }
-    // Markdown or Code preview fallback
     return (
-      <div className="p-6 overflow-y-auto h-full prose prose-invert max-w-none">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-          {artifact.content}
-        </ReactMarkdown>
+      <div className="prose" style={{ padding:24, overflowY:'auto', height:'100%', maxWidth:'none' }}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{artifact.content}</ReactMarkdown>
       </div>
     );
   };
 
+  const tabBtn = (id, Icon, label) => (
+    <button
+      onClick={() => setTab(id)}
+      style={{
+        display:'flex', alignItems:'center', gap:5,
+        padding:'4px 10px', borderRadius:6, border:'none', cursor:'pointer',
+        fontFamily:'inherit', fontSize:11, fontWeight:500, transition:'all 0.15s',
+        background: tab === id ? 'var(--accent)' : 'transparent',
+        color: tab === id ? '#fff' : 'var(--text-dim)',
+      }}
+    >
+      <Icon size={12} /> {label}
+    </button>
+  );
+
+  const iconBtn = (onClick, Icon, title, extra = {}) => (
+    <button
+      onClick={onClick}
+      title={title}
+      style={{
+        padding:5, borderRadius:6, border:'1px solid var(--border)',
+        background:'var(--muted)', color:'var(--text-dim)',
+        cursor:'pointer', display:'flex', alignItems:'center',
+        transition:'color 0.15s',
+        ...extra,
+      }}
+      onMouseEnter={e=>e.currentTarget.style.color='#fff'}
+      onMouseLeave={e=>e.currentTarget.style.color='var(--text-dim)'}
+    >
+      <Icon size={13} />
+    </button>
+  );
+
   return (
-    <div className="w-[45%] h-full bg-[#121215] border-l border-[#27272a] flex flex-col flex-shrink-0 z-20 shadow-2xl animate-in slide-in-from-right duration-200">
-      {/* Header Bar */}
-      <div className="p-3.5 border-b border-[#27272a] bg-[#0d0d10] flex items-center justify-between">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
-            <Sparkles className="w-3.5 h-3.5" />
+    <div className="slide-in" style={{
+      width:'44%', flexShrink:0, height:'100%',
+      background:'var(--surface)',
+      borderLeft:'1px solid var(--border)',
+      display:'flex', flexDirection:'column',
+      boxShadow:'-8px 0 24px rgba(0,0,0,0.4)',
+    }}>
+      {/* Header */}
+      <div style={{
+        padding:'10px 14px', borderBottom:'1px solid var(--border)',
+        display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0,
+      }}>
+        <div style={{ overflow:'hidden' }}>
+          <div style={{ fontSize:12, fontWeight:600, color:'#fff', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+            {artifact.title}
           </div>
-          <div className="truncate">
-            <h2 className="text-xs font-semibold text-white truncate">{artifact.title}</h2>
-            <p className="text-[10px] text-zinc-400 uppercase tracking-wider">{artifact.type} Artifact</p>
+          <div style={{ fontSize:10, color:'var(--text-dim)', textTransform:'uppercase', letterSpacing:'0.06em', marginTop:1 }}>
+            {artifact.type}
           </div>
         </div>
 
-        {/* Tab Controls & Actions */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center bg-[#18181b] p-0.5 rounded-lg border border-zinc-800">
-            <button
-              onClick={() => setActiveTab('preview')}
-              className={`flex items-center gap-1 py-1 px-2.5 rounded-md text-[11px] font-medium transition-all ${
-                activeTab === 'preview'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <Eye className="w-3 h-3" />
-              <span>Preview</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('code')}
-              className={`flex items-center gap-1 py-1 px-2.5 rounded-md text-[11px] font-medium transition-all ${
-                activeTab === 'code'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <Code className="w-3 h-3" />
-              <span>Code</span>
-            </button>
+        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+          {/* Tab toggle */}
+          <div style={{ display:'flex', background:'var(--bg)', borderRadius:7, padding:2, border:'1px solid var(--border)', gap:2 }}>
+            {tabBtn('preview', Eye, 'Preview')}
+            {tabBtn('code', Code, 'Code')}
           </div>
-
-          <button
-            onClick={handleCopy}
-            className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#27272a] border border-zinc-800 text-zinc-400 hover:text-white transition-colors"
-            title="Copy Artifact Code"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          </button>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#27272a] border border-zinc-800 text-zinc-400 hover:text-white transition-colors"
-            title="Close Artifact Viewer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          {iconBtn(handleCopy, copied ? Check : Copy, 'Copy')}
+          {iconBtn(onClose, X, 'Close')}
         </div>
       </div>
 
-      {/* Main Workspace Area */}
-      <div className="flex-1 overflow-hidden relative bg-[#09090b]">
-        {activeTab === 'preview' ? (
-          renderPreview()
-        ) : (
-          <pre className="p-4 overflow-auto h-full text-xs font-mono text-zinc-300 bg-[#09090b] leading-relaxed">
+      {/* Content */}
+      <div style={{ flex:1, overflow:'hidden', background: tab === 'preview' && (artifact.type === 'html' || artifact.type === 'svg') ? '#fff' : 'var(--bg)' }}>
+        {tab === 'preview' ? <Preview /> : (
+          <pre style={{
+            height:'100%', overflow:'auto', margin:0,
+            padding:20, fontSize:12, lineHeight:1.65,
+            fontFamily:"'JetBrains Mono', monospace",
+            color:'var(--text)', background:'var(--bg)',
+          }}>
             <code>{artifact.content}</code>
           </pre>
         )}

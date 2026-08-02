@@ -1,123 +1,108 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { User, Sparkles, BookOpen, PenTool, Layout, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { BookOpen, PenLine, Code2, ExternalLink, CheckCircle2 } from 'lucide-react';
+
+const SKILL_META = {
+  ship30for30: { label: 'Ship30 Essay', color: '#a855f7', icon: <PenLine size={11} /> },
+  artifact_gen: { label: 'Artifact',    color: '#06b6d4', icon: <Code2  size={11} /> },
+  lenny_qa:     { label: 'Lenny Q&A',  color: '#3b82f6', icon: <BookOpen size={11} /> },
+};
 
 export default function MessageItem({ message, onOpenArtifact }) {
-  const isUser = message.role === 'user';
-  const skill = message.skill_used;
-  const sources = message.sources || [];
+  const isUser   = message.role === 'user';
+  const skill    = message.skill_used;
+  const sources  = message.sources   || [];
   const artifacts = message.artifacts || [];
-
-  const getSkillBadge = (s) => {
-    if (s === 'ship30for30') {
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
-          <PenTool className="w-3 h-3" />
-          <span>Ship30for30 Essay Skill</span>
-        </span>
-      );
-    }
-    if (s === 'artifact_gen') {
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-          <Layout className="w-3 h-3" />
-          <span>Artifact Generator Skill</span>
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
-        <BookOpen className="w-3 h-3" />
-        <span>Lenny Q&A Skill</span>
-      </span>
-    );
-  };
+  const meta     = SKILL_META[skill] || SKILL_META.lenny_qa;
 
   return (
-    <div className={`py-5 px-4 md:px-8 border-b border-[#18181b] ${isUser ? 'bg-[#09090b]' : 'bg-[#0f0f12]'}`}>
-      <div className="max-w-3xl mx-auto flex gap-4">
-        {/* Avatar */}
-        <div className="flex-shrink-0">
-          {isUser ? (
-            <div className="w-7 h-7 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center border border-zinc-700">
-              <User className="w-4 h-4" />
-            </div>
-          ) : (
-            <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-              <Sparkles className="w-4 h-4" />
-            </div>
-          )}
-        </div>
+    <div style={{
+      borderBottom: '1px solid var(--border)',
+      padding: '18px 24px',
+      background: isUser ? 'transparent' : '#0c0c0f',
+    }}>
+      <div style={{ maxWidth:700, margin:'0 auto' }}>
 
-        {/* Message Content */}
-        <div className="flex-1 min-w-0 space-y-3">
-          {/* Header & Badges */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-300">
-              {isUser ? 'You' : 'The Lenny Growth Assistant'}
+        {/* Role label + skill badge */}
+        <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+          <span style={{
+            fontSize:11, fontWeight:600,
+            color: isUser ? '#a1a1aa' : '#fff',
+          }}>
+            {isUser ? 'You' : 'Assistant'}
+          </span>
+
+          {!isUser && skill && (
+            <span style={{
+              display:'inline-flex', alignItems:'center', gap:4,
+              fontSize:10, padding:'2px 7px', borderRadius:99,
+              color: meta.color,
+              background: meta.color + '18',
+              border: `1px solid ${meta.color}33`,
+            }}>
+              {meta.icon} {meta.label}
             </span>
-            {!isUser && skill && (
-              <div>{getSkillBadge(skill)}</div>
-            )}
-          </div>
-
-          {/* Text Body */}
-          <div className="prose prose-invert text-sm leading-relaxed">
-            {isUser ? (
-              <p className="text-zinc-200 whitespace-pre-wrap">{message.content}</p>
-            ) : (
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {message.content}
-              </ReactMarkdown>
-            )}
-          </div>
-
-          {/* Grounded Podcast Sources Badge */}
-          {!isUser && sources.length > 0 && (
-            <div className="pt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
-              <span className="text-[11px] text-zinc-500 font-medium">Grounded in Podcast Transcripts:</span>
-              {Array.from(new Set(sources.map((s) => s.guest))).slice(0, 4).map((guest, idx) => (
-                <span
-                  key={idx}
-                  className="px-2 py-0.5 rounded bg-zinc-800/80 border border-zinc-700/60 text-zinc-300 text-[11px] flex items-center gap-1"
-                >
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                  <span>{guest}</span>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Generated Artifacts Action Cards */}
-          {!isUser && artifacts.length > 0 && (
-            <div className="pt-3 space-y-2">
-              <div className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                Generated Artifacts
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {artifacts.map((art) => (
-                  <div
-                    key={art.artifact_id}
-                    onClick={() => onOpenArtifact(art)}
-                    className="group p-3 bg-[#18181b] hover:bg-[#27272a] border border-zinc-800 hover:border-blue-500/50 rounded-xl cursor-pointer transition-all flex items-center justify-between shadow-sm"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20 group-hover:scale-105 transition-transform">
-                        <Layout className="w-4 h-4" />
-                      </div>
-                      <div className="truncate">
-                        <div className="text-xs font-medium text-white truncate">{art.title}</div>
-                        <div className="text-[10px] text-zinc-400 uppercase">{art.type} Artifact</div>
-                      </div>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-blue-400 transition-colors flex-shrink-0" />
-                  </div>
-                ))}
-              </div>
-            </div>
           )}
         </div>
+
+        {/* Body */}
+        {isUser ? (
+          <p style={{ fontSize:13, color:'var(--text)', lineHeight:1.65, whiteSpace:'pre-wrap' }}>
+            {message.content}
+          </p>
+        ) : (
+          <div className="prose">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {message.content || ''}
+            </ReactMarkdown>
+          </div>
+        )}
+
+        {/* Sources */}
+        {!isUser && sources.length > 0 && (
+          <div style={{ marginTop:12, display:'flex', flexWrap:'wrap', gap:6, alignItems:'center' }}>
+            <span style={{ fontSize:10, color:'var(--text-dim)', marginRight:2 }}>Sources:</span>
+            {Array.from(new Set(sources.map(s => s.guest))).slice(0,4).map((g, i) => (
+              <span key={i} style={{
+                fontSize:10, padding:'2px 8px', borderRadius:99,
+                background:'var(--muted)', color:'#a1a1aa',
+                border:'1px solid var(--border)',
+                display:'inline-flex', alignItems:'center', gap:4,
+              }}>
+                <CheckCircle2 size={9} style={{ color:'#4ade80' }} /> {g}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Artifacts */}
+        {!isUser && artifacts.length > 0 && (
+          <div style={{ marginTop:14, display:'flex', flexDirection:'column', gap:6 }}>
+            <span style={{ fontSize:10, color:'var(--text-dim)', textTransform:'uppercase', letterSpacing:'0.06em' }}>Artifacts</span>
+            {artifacts.map(art => (
+              <button
+                key={art.artifact_id}
+                onClick={() => onOpenArtifact(art)}
+                style={{
+                  display:'flex', alignItems:'center', justifyContent:'space-between',
+                  padding:'10px 14px', borderRadius:9, cursor:'pointer',
+                  background:'var(--surface)', border:'1px solid var(--border)',
+                  color:'var(--text)', fontFamily:'inherit', textAlign:'left',
+                  transition:'all 0.15s',
+                }}
+                onMouseEnter={e=>{ e.currentTarget.style.borderColor='#3b82f655'; }}
+                onMouseLeave={e=>{ e.currentTarget.style.borderColor='var(--border)'; }}
+              >
+                <div>
+                  <div style={{ fontSize:12, fontWeight:500, color:'#fff' }}>{art.title}</div>
+                  <div style={{ fontSize:10, color:'var(--text-dim)', marginTop:2, textTransform:'uppercase' }}>{art.type}</div>
+                </div>
+                <ExternalLink size={13} style={{ color:'var(--text-dim)', flexShrink:0 }} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

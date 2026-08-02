@@ -15,10 +15,24 @@ export default function App() {
   const [currentSkill, setCurrentSkill] = useState(null);
 
   // Engine & Model State
-  const [provider, setProvider] = useState('ollama'); // 'ollama' | 'anthropic' | 'openai' | 'groq'
-  const [model, setModel] = useState('llama3.2');
-  const [availableModels, setAvailableModels] = useState({ ollama: ['llama3.2', 'mistral', 'qwen2.5'] });
+  const [provider, setProvider] = useState('ollama');
+  const [model, setModel] = useState('qwen2.5:0.5b');
+  const [availableModels, setAvailableModels] = useState({ ollama: ['qwen2.5:0.5b'] });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // When provider changes, auto-select a sensible default model
+  const handleSetProvider = (p) => {
+    setProvider(p);
+    if (p === 'ollama') {
+      setModel(availableModels.ollama?.[0] || 'qwen2.5:0.5b');
+    } else if (p === 'groq') {
+      setModel('llama-3.1-8b-instant');
+    } else if (p === 'anthropic') {
+      setModel('claude-3-5-sonnet-20241022');
+    } else if (p === 'openai') {
+      setModel('gpt-4o-mini');
+    }
+  };
 
   // Load Sessions on Mount
   useEffect(() => {
@@ -59,8 +73,11 @@ export default function App() {
       const res = await fetch('/api/settings/models');
       if (res.ok) {
         const data = await res.json();
-        if (data.providers?.ollama?.models) {
-          setAvailableModels({ ollama: data.providers.ollama.models });
+        const ollamaModels = data.providers?.ollama?.models || [];
+        setAvailableModels({ ollama: ollamaModels });
+        // Auto-update model if it's not in the available list
+        if (ollamaModels.length > 0 && provider === 'ollama') {
+          setModel(ollamaModels[0]);
         }
       }
     } catch (e) {
@@ -261,7 +278,7 @@ export default function App() {
         onNewSession={handleNewSession}
         onDeleteSession={handleDeleteSession}
         provider={provider}
-        setProvider={setProvider}
+        setProvider={handleSetProvider}
         model={model}
         setModel={setModel}
         availableModels={availableModels}
